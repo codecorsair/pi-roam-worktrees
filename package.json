@@ -1,0 +1,20 @@
+{
+  "name": "@jbcode/pi-roam-worktrees",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "peerDependencies": {
+    "@earendil-works/pi-roam": "^1.10.0"
+  },
+  "exports": {
+    "./contract.ts": "./contract.ts"
+  },
+  "scripts": {
+    "check": "tsc -p tsconfig.json && pi-roam plugin check .",
+    "test": "node --import @earendil-works/pi-roam/v1/testing/register --test test/git.test.ts test/sync.test.ts",
+    "test:browser": "node --import @earendil-works/pi-roam/v1/testing/register --test test/roam.browser.test.ts"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-roam": "1.10.0"
+  }
+}
