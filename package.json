@@ -1,6 +1,6 @@
 {
   "name": "@jbcode/pi-roam-worktrees",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "peerDependencies": {
     "@earendil-works/pi-roam": "^1.10.0"
@@ -14,7 +14,7 @@
     "test:browser": "node --import @earendil-works/pi-roam/v1/testing/register --test test/roam.browser.test.ts"
   },
   "devDependencies": {
-    "@earendil-works/pi-roam": "1.10.0"
+    "@earendil-works/pi-roam": "^1.11.0"
   },
   "description": "Pi Roam plugin: discover Git worktrees and start sessions in them.",
   "license": "MIT",
