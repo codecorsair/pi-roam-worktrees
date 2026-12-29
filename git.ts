@@ -12,13 +12,14 @@ export type Worktree = {
 type Changes = { staged: number; unstaged: number; untracked: number };
 type State = "available" | "missing" | "bare" | "unavailable";
 
-export function parseWorktrees(output: string): Worktree[] {
+export function parseWorktrees(output: string, platform: "posix" | "windows" = "posix"): Worktree[] {
   return output.split("\0\0").flatMap((record) => {
     const [path, ...fields] = record.split("\0");
     if (!path?.startsWith("worktree ")) return [];
     const branch = fields.find((field) => field.startsWith("branch "))?.slice(7);
     return [{
-      path: path.slice(9),
+      // Git for Windows prints `C:/…`; the machine's folders, and Roam's, are `C:\…`.
+      path: platform === "windows" ? path.slice(9).replaceAll("/", "\\") : path.slice(9),
       branch: branch?.replace(/^refs\/heads\//u, "") ?? null,
       head: fields.find((field) => field.startsWith("HEAD "))?.slice(5) ?? null,
       primary: false,
@@ -50,6 +51,17 @@ export async function gitOn(env: ExecutionEnv, home: string, platform: "posix" |
   if (found.exit !== 0 || !program || !isFullPath(program)) throw new Error("Git could not be found on the project's machine.");
   return {
     env,
+    platform,
+    // The user's line-ending settings, without which a CRLF checkout (the Git for Windows default) reads as modified.
+    // Reading configuration runs nothing; every other command stays isolated from it.
+    lineEndings: async (cwd: string, context: Context) => {
+      const config = await capture(env, [program, "config", "--null", "--get-regexp", "^core\\.(autocrlf|eol)$"], {
+        cwd, inheritEnv: false, env: { LC_ALL: "C", HOME: home },
+      }, context);
+      // The last value of a key is the one in effect.
+      const values = new Map(config.stdout.split("\0").filter(Boolean).map((entry) => entry.split("\n") as [string, string]));
+      return [...values].flatMap(([key, value]) => ["-c", `${key}=${value}`]);
+    },
     run: (cwd: string, args: readonly string[], context: Context) => capture(env, [
       program, "--no-optional-locks", "--no-pager", "-c", "core.fsmonitor=false", "-c", "core.untrackedCache=false", ...args,
     ], {
@@ -68,7 +80,7 @@ export async function readRepository(git: Git, folder: string, ctx: Context) {
   requireSuccess(common);
   const result = await git.run(folder, ["worktree", "list", "--porcelain", "-z"], ctx);
   requireSuccess(result);
-  return { git, common: common.stdout, worktrees: parseWorktrees(result.stdout) };
+  return { git, common: common.stdout, worktrees: parseWorktrees(result.stdout, git.platform) };
 }
 
 export async function checkoutState(
@@ -122,9 +134,10 @@ async function status(git: Git, cwd: string, ctx: Context): Promise<Changes | nu
     const overrides = [...drivers].flatMap((driver) => [
       "-c", `filter.${driver}.clean=`, "-c", `filter.${driver}.process=`, "-c", `filter.${driver}.required=false`,
     ]);
+    const lineEndings = await git.lineEndings(cwd, ctx);
     // Report changes to submodule pointers without visiting their separate checkouts/configs.
     const result = await git.run(cwd, [
-      ...overrides, "status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all", "--ignore-submodules=dirty",
+      ...lineEndings, ...overrides, "status", "--porcelain=v1", "-z", "--no-renames", "--untracked-files=all", "--ignore-submodules=dirty",
     ], ctx);
     return result.exit === 0 ? countChanges(result.stdout) : null;
   } catch {

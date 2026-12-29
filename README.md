@@ -2,11 +2,13 @@
 
 Start a Roam session in an existing Git worktree without switching your main checkout or creating a second project. The **Worktrees** panel shows each checkout’s branch, path, and working-copy status. Roam can optionally create sessions automatically when new linked worktrees appear.
 
-![The Worktrees panel for a demo project, listing its primary checkout and a linked worktree with a New session action](https://cdn.jsdelivr.net/npm/@jbcode/pi-roam-worktrees@0.2.0/media/worktrees.png)
+![The Worktrees panel for a demo project, listing its primary checkout and a linked worktree with a New session action](https://cdn.jsdelivr.net/npm/@jbcode/pi-roam-worktrees@0.2.2/media/worktrees.png)
 
 ## Install
 
 Requires Pi Roam 1.10 or later in the 1.x series. Git must be installed on the project’s machine. On the Roam host:
+
+Tested with Pi Roam hosts on Linux, macOS (Apple silicon) and Windows. Pi Roam’s own Windows support is still in progress. On Windows, Git for Windows must be on `PATH`; your `core.autocrlf` and `core.eol` settings are respected when counting changes.
 
 ```sh
 pi-roam plugin install npm:@jbcode/pi-roam-worktrees
@@ -32,7 +34,7 @@ The panel reads Git’s worktree registry on the machine that owns the project�
 
 ### Read the status counts
 
-The counts are a snapshot: select **Refresh** to update them. A path can be both staged and unstaged, and a rename counts as a deletion plus an addition. Submodule pointer changes count, but edits inside the submodule do not. Git content filters are not run, so the counts and **Clean** label can differ from `git status` in filtered repositories. Missing, bare, and invalid checkouts can’t start a session; a failure to read only the status doesn’t prevent starting one.
+The counts are a snapshot: select **Refresh** to update them. A path can be both staged and unstaged, and a rename counts as a deletion plus an addition. Submodule pointer changes count, but edits inside the submodule do not. Git content filters are not run (line-ending settings still apply), so the counts and **Clean** label can differ from `git status` in filtered repositories. Missing, bare, and invalid checkouts can’t start a session; a failure to read only the status doesn’t prevent starting one.
 
 ## Auto-sync sessions (optional)
 

@@ -78,6 +78,28 @@ test("reads a real Git repository's checkouts, distinguishes missing/stale paths
   assert.equal((await stat(index)).mtimeMs, mtime);
 });
 
+test("reads a checkout's line endings as the user's Git does", async (t) => {
+  const folder = await realpath(await mkdtemp(join(tmpdir(), "roam-worktrees-eol-")));
+  t.after(() => rm(folder, { recursive: true, force: true }));
+  const repo = join(folder, "repo");
+  git(folder, "init", "-b", "main", repo);
+  await writeFile(join(repo, "tracked.txt"), "one\ntwo\n");
+  git(repo, "add", ".");
+  git(repo, "-c", "user.name=Worktrees", "-c", "user.email=worktrees@example.test", "commit", "-m", "Initial");
+  // Check the file out as CRLF, then touch it so status has to read its content again.
+  await rm(join(repo, "tracked.txt"));
+  git(repo, "-c", "core.autocrlf=true", "checkout", "--", "tracked.txt");
+  assert.equal(await readFile(join(repo, "tracked.txt"), "utf8"), "one\r\ntwo\r\n");
+  await utimes(join(repo, "tracked.txt"), 1, 1);
+  await writeFile(join(folder, ".gitconfig"), "[core]\n\tautocrlf = true\n");
+  const env = new NodeExecutionEnv({ cwd: folder });
+  const reader = await gitOn(env, folder, platform, context);
+  const found = await readRepository(reader, repo, context);
+  assert.ok(found);
+  const [row] = await inspectCheckouts(found, context);
+  assert.deepEqual(row?.changes, { staged: 0, unstaged: 0, untracked: 0 });
+});
+
 test("uses Git from the machine PATH without inheriting Git overrides or running normalization filters", {
   skip: platform === "windows" && "This fixture uses POSIX executable lookup and sed.",
 }, async (t) => {

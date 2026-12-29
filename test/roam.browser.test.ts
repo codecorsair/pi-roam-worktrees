@@ -14,6 +14,10 @@ import { ProjectWorktrees } from "../contract.ts";
 const root = process.env.WORKTREES_DEMO_ROOT;
 const plugin = fileURLToPath(new URL("../", import.meta.url));
 
+// Pi Roam's own SSH plugin reports itself unavailable on Windows.
+const unexpected = <T,>(errors: readonly T[]) =>
+  errors.filter((entry) => (entry as { error?: { object?: string } }).error?.object !== "pi.ssh.access");
+
 test("opens DEMO-1234 sessions under their original projects and shows their Changes", {
   skip: BROWSER_SKIP || (!root && "Set WORKTREES_DEMO_ROOT to the ACME checkout parent to run this test."),
   timeout: 30_000,
@@ -136,5 +140,5 @@ test("opens Worktrees settings from This Pi and the project panel, saves, and ba
   await browser.wait(`document.querySelector('${panel}')?.textContent.includes('Sessions created: 0.')`);
   assert.deepEqual(await browser.leave(), []);
   assert.deepEqual(browser.errors, []);
-  assert.deepEqual(server.errors, []);
+  assert.deepEqual(unexpected(server.errors), []);
 });
