@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { mkdir, mkdtemp, realpath, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -89,15 +89,17 @@ test("opens Worktrees settings from This Pi and the project panel, saves, and ba
   skip: BROWSER_SKIP,
   timeout: 30_000,
 }, async (t) => {
-  const root = await realpath(await mkdtemp(join(tmpdir(), "worktrees-settings-")));
+  const root = await realpath(await mkdtemp(join(tmpdir(), "worktrees-demo-")));
   t.after(() => rm(root, { recursive: true, force: true }));
-  const repo = join(root, "repo");
-  const checkout = join(root, "checkout");
+  const repo = join(root, "trail-demo");
+  const branch = "design-refresh";
+  const checkout = join(root, branch);
   await mkdir(repo);
   const git = (...args: string[]) => execFileSync("git", args, { cwd: repo });
   git("init", "-b", "main");
   git("-c", "user.name=Worktrees", "-c", "user.email=worktrees@example.test", "commit", "--allow-empty", "-m", "Initial");
-  git("worktree", "add", "-b", "existing", checkout);
+  git("worktree", "add", "-b", branch, checkout);
+  await writeFile(join(checkout, "notes.md"), "# Demo design notes\n");
   const page = await openPage({ plugins: [plugin], as: owner, viewport: DESKTOP }, context);
   t.after(() => page.close(context));
   const { browser, server } = page;
@@ -116,6 +118,10 @@ test("opens Worktrees settings from This Pi and the project panel, saves, and ba
   await browser.click('[data-coding-pi-settings]');
   await browser.click('button[data-coding-more][aria-label="Actions for Fixture"]');
   await browser.click('[data-coding-action="jbcode.worktrees.open"]');
+  if (process.env.WORKTREES_SHOT) {
+    await browser.wait(`document.querySelector('[data-worktrees-panel]')?.textContent.includes(${JSON.stringify(branch)})`);
+    await browser.screenshot(process.env.WORKTREES_SHOT);
+  }
   await browser.click('[data-worktrees-panel] [data-open-worktrees-settings]');
   await browser.wait(`document.querySelector('${panel} textarea[data-worktrees-include]') !== null`);
   await browser.type(`${panel} textarea[data-worktrees-include]`, root);
@@ -125,7 +131,7 @@ test("opens Worktrees settings from This Pi and the project panel, saves, and ba
   assert.deepEqual(await store.children(project, context), []);
   await browser.click(`${panel} [data-worktrees-backfill]`);
   await browser.wait(`document.querySelector('${panel}')?.textContent.includes('Sessions created: 1.')`);
-  assert.deepEqual((await store.children(project, context)).map((row) => row.name), ["existing"]);
+  assert.deepEqual((await store.children(project, context)).map((row) => row.name), [branch]);
   await browser.click(`${panel} [data-worktrees-backfill]`);
   await browser.wait(`document.querySelector('${panel}')?.textContent.includes('Sessions created: 0.')`);
   assert.deepEqual(await browser.leave(), []);

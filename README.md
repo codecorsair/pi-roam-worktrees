@@ -1,38 +1,47 @@
-# Worktrees
+# Worktrees for Pi Roam
 
-In Roam’s Coding rail, open a project’s **⋯ → Worktrees**. The panel reads Git’s worktree registry on the machine of that project’s default working folder. Worktrees made by Herdr, Roam, or `git worktree add` appear in the same list, even when their folders are outside the project directory. The primary checkout is labelled separately. Non-Git projects show an empty state.
+Start a Roam session in an existing Git worktree without switching your main checkout or creating a second project. The **Worktrees** panel shows each checkout’s branch, path, and working-copy status. Roam can optionally create sessions automatically when new linked worktrees appear.
 
-Each checkout shows its branch (or detached HEAD), path, and counts of staged, unstaged, and untracked paths. A path can count as both staged and unstaged; a rename counts as a deletion and an addition. Submodule pointer changes count, but changes inside a submodule’s working copy do not. Git content filters are not run, so unstaged counts and the Clean label can differ from ordinary Git status in filtered repositories. Status is a snapshot: use **Refresh** to read again. Missing, bare, and invalid checkouts cannot start a session. If only Git status fails, you can still start a session.
+![The Worktrees panel for a demo project, listing its primary checkout and a linked worktree with a New session action](https://cdn.jsdelivr.net/npm/@jbcode/pi-roam-worktrees@0.2.0/media/worktrees.png)
 
-**New session** opens a regular session directly under the selected project. The session uses the checkout’s folder instead of the project’s default folder and keeps the normal model and sharing defaults. Open Roam’s **Changes** pane to review that checkout; it uses the built-in Version control and Git plugins. Worktrees itself does not create, prune, lock, or modify Git worktrees or refresh their indexes on disk.
+## Install
 
-Roam must allow you to use the project’s machine to see the list and to make sessions in the project to start one. Git must be installed on the project machine.
-
-## Auto-sync (optional)
-
-As the Pi owner, open **Settings → This Pi → Worktrees** (or **Worktrees settings** from a project’s Worktrees panel). Turn on **Auto-sync sessions**, enter absolute include and exclude directories, one per line, and save. For example, include `/home/jb/code` and exclude `/home/jb/code/harness-tools`. An include matches a Coding project's default folder or any folder below it. Exclusions take priority. The checkout itself can be outside the included directories. Only existing Coding projects on **This device** are scanned.
-
-Worktrees auto-sync checks about every 30 seconds. It starts tracking a project on the first successful scan and creates sessions for newly registered linked worktrees, without starting a model. Click **Create sessions for existing worktrees** to backfill the current scope. If a project already has a session at that checkout, auto-sync leaves it alone. Editing the scope or turning auto-sync off and on takes a new baseline.
-
-**Archive sessions for removed worktrees (best effort)** is a separate switch, off by default. When enabled, after Git stops listing a checkout and its folder is gone for two successful scans, Worktrees can archive its own idle session if it is still in the original project and folder. It never archives manually started sessions, and a failed scan is not evidence of removal. Roam 1.10 does not offer an atomic “archive only if still idle and at this folder” operation. Worktrees rechecks both just before invoking the native archive action, but a turn or folder change started at that instant can race it. Archived sessions can be restored using Roam’s archive.
-
-## Setup
-
-Requires Pi Roam 1.10. When ready to install, run from the repository root:
+Requires Pi Roam 1.10 or later in the 1.x series. Git must be installed on the project’s machine. On the Roam host:
 
 ```sh
-pi-roam plugin install "$PWD/roam-plugins/worktrees"
+pi-roam plugin install npm:@jbcode/pi-roam-worktrees
 ```
 
-To disable the plugin: `pi-roam plugin off jbcode.worktrees`. Existing sessions remain in their original projects and retain their working folders.
+You can also paste `npm:@jbcode/pi-roam-worktrees` into **Add plugin** on Roam’s Plugins page.
 
-## Verify locally
+### Quick install with your agent
 
-From this plugin’s folder, with Pi Roam 1.10 available in `node_modules`, run `npm test` and `pi-roam plugin check .`. Use `tsc -p tsconfig.json` with TypeScript available on your path.
+Paste into a Roam chat:
 
-Use Node 26 for the integration tests. Run the optional browser checks with Node 26 and Chromium. It starts a disposable Roam server; it does not install the plugin into an existing instance or write to ACME checkouts.
+> Install `npm:@jbcode/pi-roam-worktrees` on this Pi from the public npm registry and verify that `jbcode.worktrees` is loaded. Report any permission, dependency, or restart requirement. Leave optional auto-sync and auto-archive settings unchanged.
 
-```sh
-WORKTREES_DEMO_ROOT="$HOME/code" CHROMIUM_BIN="$(command -v chromium)" \
-  PI_ROAM_BROWSER_TESTS=1 npm run test:browser
-```
+For agents: use `pi__control__plugins__install` with `source: "npm:@jbcode/pi-roam-worktrees"` if available. Otherwise, on the target Pi’s host, run `pi-roam plugin install npm:@jbcode/pi-roam-worktrees --yes` after the user explicitly requests installation. Check the result with `pi__control__plugins__list` or `pi-roam plugin list --json`. If the install is blocked, report what needs attention rather than changing the Pi’s settings.
+
+## Start a session in a worktree
+
+1. In **Coding**, find your project and open **⋯ → Worktrees**.
+2. Select **New session** on the checkout you want. The session stays under the same project and uses that checkout as its working folder, with the project’s normal model and sharing defaults.
+3. Open Roam’s built-in **Changes** pane if you want to review changes in that checkout.
+
+The panel reads Git’s worktree registry on the machine that owns the project’s default working folder. It lists all registered checkouts, including those outside the project directory. You need access to use the project’s machine to list worktrees and permission to create sessions in the project to start one. Worktrees does not create, lock, modify, or prune Git checkouts.
+
+### Read the status counts
+
+The counts are a snapshot: select **Refresh** to update them. A path can be both staged and unstaged, and a rename counts as a deletion plus an addition. Submodule pointer changes count, but edits inside the submodule do not. Git content filters are not run, so the counts and **Clean** label can differ from `git status` in filtered repositories. Missing, bare, and invalid checkouts can’t start a session; a failure to read only the status doesn’t prevent starting one.
+
+## Auto-sync sessions (optional)
+
+As the Pi owner, go to **Settings → This Pi → Worktrees**, or open **Worktrees settings** from the panel. Turn on **Auto-sync sessions**, enter absolute include and exclude directories (one per line), and save. For example, include `/path/to/projects` and exclude `/path/to/projects/experiments`. This matches the default folders of existing Coding projects on **This device**. Exclusion takes priority; a linked checkout itself may live outside the included paths.
+
+- Auto-sync checks about every 30 seconds. The first successful scan sets a baseline; later scans create sessions for newly registered linked worktrees without starting a model. To include worktrees already present, select **Create sessions for existing worktrees**.
+- Auto-sync leaves a checkout alone if the project already has a session there. Changing the scope or toggling auto-sync takes a new baseline.
+- **Archive sessions for removed worktrees** is separate and off by default. After two successful scans showing that Git no longer lists a checkout and its folder is gone, Worktrees can archive an idle session that it created and that still belongs to the original project and path. It never archives manually started sessions. This is best effort: a session can become active or move just after the last check. You can restore archived sessions from Roam’s archive.
+
+To disable: `pi-roam plugin off jbcode.worktrees`. Existing sessions and their working folders stay in place.
+
+MIT license.

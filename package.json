@@ -1,7 +1,6 @@
 {
   "name": "@jbcode/pi-roam-worktrees",
   "version": "0.2.0",
-  "private": true,
   "type": "module",
   "peerDependencies": {
     "@earendil-works/pi-roam": "^1.10.0"
@@ -16,5 +15,35 @@
   },
   "devDependencies": {
     "@earendil-works/pi-roam": "1.10.0"
+  },
+  "description": "Pi Roam plugin: discover Git worktrees and start sessions in them.",
+  "license": "MIT",
+  "keywords": [
+    "pi-roam-plugin"
+  ],
+  "files": [
+    "plugin.json",
+    "plugin.ts",
+    "contract.ts",
+    "git.ts",
+    "messages.ts",
+    "server.ts",
+    "sync-contract.ts",
+    "sync-plan.ts",
+    "sync-server.ts",
+    "sync-web.tsx",
+    "web.module.css",
+    "web.tsx",
+    "README.md",
+    "LICENSE",
+    "media/worktrees.png"
+  ],
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/codecorsair/pi-roam-releases.git"
   }
 }
